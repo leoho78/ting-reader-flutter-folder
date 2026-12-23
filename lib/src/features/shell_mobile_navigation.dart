@@ -468,6 +468,7 @@ class _BottomNav extends StatelessWidget {
                   entry.destination == AppDestination.home ||
                   entry.destination == AppDestination.bookshelf)
                 _BottomItem(
+                  key: ValueKey(entry.destination),
                   icon: entry.icon,
                   label: entry.label,
                   selected: _navigationSelected(entry.destination, current),
@@ -489,6 +490,7 @@ class _BottomNav extends StatelessWidget {
 
 class _BottomItem extends StatelessWidget {
   const _BottomItem({
+    super.key,
     required this.icon,
     required this.label,
     required this.selected,
@@ -526,6 +528,8 @@ class _BottomItem extends StatelessWidget {
               const SizedBox(height: 2),
               Text(
                 label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   color: selected ? AppColors.primary600 : context.mutedText,
                   fontSize: 11,

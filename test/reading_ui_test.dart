@@ -48,6 +48,7 @@ class _ReadingApi extends ApiClient {
   final pendingSeries = <String, Completer<Response<dynamic>>>{};
   final settingsPayload = <String, dynamic>{};
   final settingsUpdates = <Map<String, dynamic>>[];
+  List<String> folderPaths = [];
   int bookshelfBookCount = 1;
   String bookshelfBookTitle = 'Selected Book';
   String bookshelfSeriesTitle = 'Test Collection';
@@ -129,6 +130,7 @@ class _ReadingApi extends ApiClient {
             'title': index == 0
                 ? bookshelfBookTitle
                 : 'Book ${index.toString().padLeft(3, '0')}',
+            if (index < folderPaths.length) 'path': folderPaths[index],
             'progress_percent': readStatuses.isEmpty ? 100 : 0,
           },
       ]);
@@ -467,6 +469,47 @@ void main() {
     await tester.tap(find.byTooltip('Close'));
     await tester.pumpAndSettle();
   });
+
+  for (final width in [360.0, 1440.0]) {
+    testWidgets('folder navigation and mixed audio at width $width',
+        (tester) async {
+      tester.view.physicalSize = Size(width, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final app = _ReadingApp();
+      final player = _ReadingPlayer();
+      addTearDown(app.dispose);
+      addTearDown(player.dispose);
+      app.api
+        ..bookshelfBookCount = 2
+        ..folderPaths = ['/Courses', '/Courses/Lesson 2'];
+      await _pump(tester, app, player, const AppShell());
+      await tester.tap(find.byKey(const ValueKey(AppDestination.folders)));
+      await tester.pumpAndSettle();
+      expect(find.text('Books: 2'), findsOneWidget);
+      await tester.tap(find.text('Courses'));
+      await tester.pumpAndSettle();
+      expect(find.text('Selected Book'), findsOneWidget);
+      expect(find.text('Audio in this folder'), findsOneWidget);
+      await tester.tap(find.text('Lesson 2'));
+      await tester.pumpAndSettle();
+      expect(find.text('Book 001'), findsOneWidget);
+      await tester.tap(find.text('Courses'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Refresh'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Selected Book'));
+      await tester.pumpAndSettle();
+      expect(app.api.gets, contains('/api/books/book'));
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.text('Selected Book'), findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.text('Books: 2'), findsOneWidget);
+    });
+  }
 
   testWidgets(
       'shell retains shelf state and scroll when switching primary tabs',

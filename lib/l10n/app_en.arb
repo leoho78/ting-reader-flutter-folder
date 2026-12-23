@@ -22,6 +22,19 @@
   "navAdmin": "Admin",
   "navHome": "Home",
   "navBookshelf": "Bookshelf",
+  "navFolders": "Folders",
+  "folderAudio": "Audio in this folder",
+  "folderNoLibraries": "No libraries available",
+  "folderEmpty": "No audio in this folder",
+  "folderRefresh": "Refresh",
+  "folderBookCount": "Books: {count}",
+  "@folderBookCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "navPlaylists": "Playlists",
   "navMine": "Mine",
   "navLibraries": "Libraries",

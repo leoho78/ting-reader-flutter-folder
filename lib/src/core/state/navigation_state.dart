@@ -4,6 +4,7 @@ import '../plugin_extensions/types.dart';
 enum AppDestination {
   home,
   bookshelf,
+  folders,
   search,
   favorites,
   mine,
@@ -133,6 +134,8 @@ class ShellNavigation {
       };
 
   AppDestination get navDestination => switch (_detail?.kind) {
+        DetailDestination.book when destination == AppDestination.folders =>
+          AppDestination.folders,
         DetailDestination.book ||
         DetailDestination.series =>
           AppDestination.bookshelf,

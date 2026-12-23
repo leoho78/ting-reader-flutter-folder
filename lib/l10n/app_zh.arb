@@ -22,6 +22,19 @@
   "navAdmin": "管理后台",
   "navHome": "首页",
   "navBookshelf": "书架",
+  "navFolders": "文件夹",
+  "folderAudio": "本目录音频",
+  "folderNoLibraries": "暂无可用书库",
+  "folderEmpty": "此目录暂无音频",
+  "folderRefresh": "刷新",
+  "folderBookCount": "{count} 本书",
+  "@folderBookCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "navPlaylists": "书单",
   "navMine": "我的",
   "navLibraries": "库管理",

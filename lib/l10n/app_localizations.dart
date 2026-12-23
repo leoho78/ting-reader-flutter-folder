@@ -188,6 +188,42 @@ abstract class AppLocalizations {
   /// **'书架'**
   String get navBookshelf;
 
+  /// No description provided for @navFolders.
+  ///
+  /// In zh, this message translates to:
+  /// **'文件夹'**
+  String get navFolders;
+
+  /// No description provided for @folderAudio.
+  ///
+  /// In zh, this message translates to:
+  /// **'本目录音频'**
+  String get folderAudio;
+
+  /// No description provided for @folderNoLibraries.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂无可用书库'**
+  String get folderNoLibraries;
+
+  /// No description provided for @folderEmpty.
+  ///
+  /// In zh, this message translates to:
+  /// **'此目录暂无音频'**
+  String get folderEmpty;
+
+  /// No description provided for @folderRefresh.
+  ///
+  /// In zh, this message translates to:
+  /// **'刷新'**
+  String get folderRefresh;
+
+  /// No description provided for @folderBookCount.
+  ///
+  /// In zh, this message translates to:
+  /// **'{count} 本书'**
+  String folderBookCount(int count);
+
   /// No description provided for @navPlaylists.
   ///
   /// In zh, this message translates to:

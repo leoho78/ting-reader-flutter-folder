@@ -59,6 +59,26 @@ class AppLocalizationsEn extends AppLocalizations {
   String get navBookshelf => 'Bookshelf';
 
   @override
+  String get navFolders => 'Folders';
+
+  @override
+  String get folderAudio => 'Audio in this folder';
+
+  @override
+  String get folderNoLibraries => 'No libraries available';
+
+  @override
+  String get folderEmpty => 'No audio in this folder';
+
+  @override
+  String get folderRefresh => 'Refresh';
+
+  @override
+  String folderBookCount(int count) {
+    return 'Books: $count';
+  }
+
+  @override
   String get navPlaylists => 'Playlists';
 
   @override

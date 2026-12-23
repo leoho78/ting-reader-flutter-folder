@@ -33,6 +33,7 @@ dependencies:
   flutter_localizations:
     sdk: flutter
 
+  collection: ^1.19.1
   cupertino_icons: ^1.0.2
   dio: ^5.4.0
   intl: ^0.20.2

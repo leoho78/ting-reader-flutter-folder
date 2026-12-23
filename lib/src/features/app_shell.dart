@@ -7,6 +7,7 @@ import 'admin/admin_pages.dart';
 import 'admin/users/admin_users_page.dart';
 import 'bookshelf/book_detail/book_detail_page.dart';
 import 'bookshelf/bookshelf_page.dart';
+import 'bookshelf/folders_page.dart';
 import 'bookshelf/search_page.dart';
 import 'bookshelf/series_detail/series_detail_page.dart';
 import 'home/home_page.dart';
@@ -81,6 +82,11 @@ List<_NavigationEntry> _navigationEntries(BuildContext context,
             label: l10n.navBookshelf
           ),
           (
+            destination: AppDestination.folders,
+            icon: Icons.folder_rounded,
+            label: l10n.navFolders
+          ),
+          (
             destination: AppDestination.playlists,
             icon: Icons.playlist_play_rounded,
             label: l10n.navPlaylists
@@ -109,8 +115,10 @@ class AppShell extends StatefulWidget {
 
 class _AppShellState extends State<AppShell> {
   late final ShellNavigation _navigation;
+  late GlobalKey<FoldersPageState> _foldersKey;
   static const _primaryDestinations = [
     AppDestination.bookshelf,
+    AppDestination.folders,
     AppDestination.playlists,
     AppDestination.downloads,
     AppDestination.mine,
@@ -238,8 +246,9 @@ class _AppShellState extends State<AppShell> {
     setState(() {
       _mobileAdminDrawerOpen = false;
       if (refresh) {
-        _primaryPages.removeWhere(
-            (destination, _) => destination != AppDestination.bookshelf);
+        _primaryPages.removeWhere((destination, _) =>
+            destination != AppDestination.bookshelf &&
+            destination != AppDestination.folders);
       }
       change();
     });
@@ -291,6 +300,10 @@ class _AppShellState extends State<AppShell> {
     }
     if (_navigation.hasDetail) {
       _backFromDetail();
+      return true;
+    }
+    if (_destination == AppDestination.folders &&
+        (_foldersKey.currentState?.goUp() ?? false)) {
       return true;
     }
     final destination = _navigation.backDestination;
@@ -460,6 +473,7 @@ class _AppShellState extends State<AppShell> {
         '${app.serverMode}:${app.serverUrl}:${app.fnId}:${app.user?.id}:${app.offlineMode}';
     if (_pageIdentity != identity) {
       _primaryPages.clear();
+      _foldersKey = GlobalKey<FoldersPageState>();
       _pageIdentity = identity;
     }
     if (app.offlineMode) return _buildPage();
@@ -535,6 +549,8 @@ class _AppShellState extends State<AppShell> {
           openLibraries: () => _go(AppDestination.libraries),
           openSearch: () => _openSearch(AppDestination.bookshelf),
         );
+      case AppDestination.folders:
+        return FoldersPage(key: _foldersKey, openBook: _openBook);
       case AppDestination.search:
         return SearchPage(
           openBook: _openBook,
@@ -635,6 +651,7 @@ class _AppShellState extends State<AppShell> {
 
 class _NavTile extends StatelessWidget {
   const _NavTile({
+    super.key,
     required this.icon,
     required this.label,
     required this.selected,

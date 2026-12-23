@@ -71,6 +71,7 @@ class _DesktopSidebar extends StatelessWidget {
                           ),
                           for (final entry in _navigationEntries(context))
                             _NavTile(
+                              key: ValueKey(entry.destination),
                               icon: entry.icon,
                               label: entry.label,
                               selected: _navigationSelected(

@@ -57,6 +57,26 @@ class AppLocalizationsZh extends AppLocalizations {
   String get navBookshelf => '书架';
 
   @override
+  String get navFolders => '文件夹';
+
+  @override
+  String get folderAudio => '本目录音频';
+
+  @override
+  String get folderNoLibraries => '暂无可用书库';
+
+  @override
+  String get folderEmpty => '此目录暂无音频';
+
+  @override
+  String get folderRefresh => '刷新';
+
+  @override
+  String folderBookCount(int count) {
+    return '$count 本书';
+  }
+
+  @override
   String get navPlaylists => '书单';
 
   @override
