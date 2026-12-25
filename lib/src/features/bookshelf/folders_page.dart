@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../../core/models/book_folder.dart';
 import '../../core/models/book.dart';
+import '../../core/models/folder_audio.dart';
+import '../../core/utils/formatters.dart';
 import '../../core/state/folders_state.dart';
 import '../../core/utils/locale.dart';
 import '../../shared/app_scope.dart';
@@ -121,6 +123,18 @@ class FoldersPageState extends State<FoldersPage> {
                     style:
                         TextStyle(color: Theme.of(context).colorScheme.error)),
               ),
+            if (_folders.failures.isNotEmpty && !_folders.loading)
+              ListTile(
+                title: Text(
+                    _folders.failures.keys.map((b) => b.title).join(', '),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis),
+                subtitle: Text(_folders.failures.values.first,
+                    maxLines: 2, overflow: TextOverflow.ellipsis),
+                trailing: TextButton(
+                    onPressed: _folders.retryAudio,
+                    child: Text(context.localeText('重试', 'Retry'))),
+              ),
             Expanded(
               child: RefreshIndicator(
                 onRefresh: _folders.refresh,
@@ -136,18 +150,21 @@ class FoldersPageState extends State<FoldersPage> {
   Widget _list(BuildContext context, BookFolder? folder, double inset) {
     final strings = context.l10n;
     final children = folder?.children ?? const <BookFolder>[];
-    final books = folder?.books ?? const <Book>[];
-    final type = _folders.selected?.libraryType;
+    final books =
+        _folders.fileMode ? const <Book>[] : folder?.books ?? const <Book>[];
+    final audio = _folders.audio;
     final path = _folders.trail.map((item) => item.name).join('/');
-    final count = folder?.bookCount ?? 0;
+    final count = children.length + books.length + audio.length;
     return ListView.builder(
       key: ValueKey((_folders.selected?.id, path)),
       physics: const AlwaysScrollableScrollPhysics(),
       padding: EdgeInsets.fromLTRB(inset, 8, inset, 156),
-      itemCount: count == 0 ? 1 : children.length + books.length,
+      itemCount: count == 0 ? 1 : count,
       itemBuilder: (context, index) {
         if (count == 0) {
-          if (_folders.loading || _folders.error != null) {
+          if (_folders.loading ||
+              _folders.error != null ||
+              _folders.failures.isNotEmpty) {
             return const SizedBox.shrink();
           }
           return Padding(
@@ -158,26 +175,70 @@ class FoldersPageState extends State<FoldersPage> {
                     : strings.folderEmpty)),
           );
         }
-        if (index < books.length) {
-          final book = books[index];
+        if (index < children.length) {
+          final child = children[index];
+          return ListTile(
+            leading: Icon(Icons.folder_rounded,
+                color: Theme.of(context).colorScheme.primary),
+            title:
+                Text(child.name, maxLines: 1, overflow: TextOverflow.ellipsis),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => _folders.enter(child),
+          );
+        }
+        final offset = index - children.length;
+        if (offset < books.length) {
+          final book = books[offset];
           return ListTile(
             leading: const Icon(Icons.headphones_rounded),
             title: Text(book.title),
-            subtitle: type == 'rss' || type == 'source'
-                ? null
-                : Text(strings.folderAudio),
             onTap: () => widget.openBook(book.id),
           );
         }
-        final child = children[index - books.length];
-        return ListTile(
-          leading: Icon(Icons.folder_rounded,
-              color: Theme.of(context).colorScheme.primary),
-          title: Text(child.name),
-          subtitle: Text(strings.folderBookCount(child.bookCount)),
-          trailing: const Icon(Icons.chevron_right),
-          onTap: () => _folders.enter(child),
-        );
+        return _AudioTile(
+            file: audio[offset - books.length], openBook: widget.openBook);
+      },
+    );
+  }
+}
+
+class _AudioTile extends StatelessWidget {
+  const _AudioTile({required this.file, required this.openBook});
+  final FolderAudio file;
+  final ValueChanged<String> openBook;
+
+  @override
+  Widget build(BuildContext context) {
+    final player = AppScope.playerOf(context);
+    final active = file.contains(player.currentChapter);
+    final chapter = active ? player.currentChapter! : file.chapter;
+    final position =
+        active ? player.currentTime : chapter.progressPosition ?? 0;
+    final detail = context.localeText('书籍详情', 'Book details');
+    return ListTile(
+      selected: active,
+      leading: Icon(active && player.isPlaying
+          ? Icons.pause_circle
+          : Icons.play_circle_outline),
+      title: Text(file.name, maxLines: 1, overflow: TextOverflow.ellipsis),
+      subtitle: Text([
+        if (file.duration > 0) formatDurationShort(file.duration),
+        if (position > 0 && chapter.duration > 0)
+          context.localeText(
+              '已播 ${(100 * position / chapter.duration).clamp(0, 100).round()}%',
+              '${(100 * position / chapter.duration).clamp(0, 100).round()}% played'),
+      ].join('  ·  ')),
+      trailing: PopupMenuButton<String>(
+        onSelected: openBook,
+        itemBuilder: (_) =>
+            [PopupMenuItem(value: file.book.id, child: Text(detail))],
+      ),
+      onTap: () async {
+        if (file.contains(player.currentChapter)) {
+          await player.togglePlay();
+        } else {
+          await player.playChapter(file.book, file.queue, file.chapter);
+        }
       },
     );
   }

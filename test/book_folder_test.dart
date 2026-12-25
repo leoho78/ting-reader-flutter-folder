@@ -1,3 +1,5 @@
+import 'package:ting_reader_flutter/src/core/models/folder_audio.dart';
+import 'package:ting_reader_flutter/src/core/models/chapter.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ting_reader_flutter/src/core/models/book.dart';
 import 'package:ting_reader_flutter/src/core/models/book_folder.dart';
@@ -11,6 +13,44 @@ Book book(String title, String? path, {String library = 'l'}) =>
     Book(id: title, title: title, libraryId: library, path: path);
 
 void main() {
+  test('240 audio files sort naturally and share the complete playback queue',
+      () {
+    final files = FolderAudio.fromChapters(book('voa', '/voa'), [
+      for (var n = 240; n > 0; n--)
+        Chapter(
+            id: '$n',
+            bookId: 'voa',
+            title: 'episode',
+            chapterIndex: n,
+            path: 'Y:\\English\\the-making-of-a-nation-$n.mp3'),
+    ])
+      ..sort(FolderAudio.compare);
+    expect(files, hasLength(240));
+    expect(files[9].name, 'the-making-of-a-nation-10.mp3');
+    expect(files.last.chapter.id, '240');
+    expect(files.first.queue, same(files.last.queue));
+  });
+
+  test('M4B segments share one file and resume latest segment', () {
+    final files = FolderAudio.fromChapters(book('b', '/'), [
+      for (var i = 1; i <= 2; i++)
+        Chapter(
+            id: '$i',
+            bookId: 'b',
+            title: 'segment',
+            chapterIndex: i,
+            path: 'https://host/A%20B.m4b?token=hidden',
+            duration: 60,
+            startTime: (i - 1) * 60000,
+            endTime: i * 60000,
+            progressUpdatedAt: '2026-01-0${i}T00:00:00Z'),
+    ]);
+    expect(files.single.name, 'A B.m4b');
+    expect(files.single.duration, 120);
+    expect(files.single.chapter.id, '2');
+    expect(files.single.contains(files.single.queue.first), isTrue);
+  });
+
   test('local API uses url for the library root when root_path is slash', () {
     const path = '/app/storage/seagate-500g';
     final library = Library.fromJson({
