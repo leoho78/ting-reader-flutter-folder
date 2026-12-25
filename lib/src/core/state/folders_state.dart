@@ -7,9 +7,17 @@ import '../models/book_folder.dart';
 import '../models/folder_audio.dart';
 import '../models/models.dart';
 import 'books_state.dart';
+import 'folder_history.dart';
 
 class FoldersState extends ChangeNotifier {
-  FoldersState(this._api);
+  FoldersState(this._api, {required String identity})
+      : history = FolderHistory(identity);
+  final FolderHistory history;
+  List<String> get path => trail.skip(1).map((node) => node.name).toList();
+  void _remember() {
+    final id = selected?.id;
+    if (id != null) history.remember(id, path);
+  }
 
   final ApiClient _api;
   CancelToken? _request;
@@ -82,6 +90,8 @@ class FoldersState extends ChangeNotifier {
     error = null;
     notifyListeners();
     try {
+      await history.initialize();
+      if (token.isCancelled) return;
       final responses = await Future.wait([
         _api.get('/api/libraries', cancelToken: token),
         _api.get('/api/books', cancelToken: token),
@@ -91,15 +101,10 @@ class FoldersState extends ChangeNotifier {
           asMapList(responses.first.data).map(Library.fromJson).toList();
       _books = asMapList(responses.last.data).map(Book.fromJson).toList();
       libraries = next;
-      final current = next.where((l) => l.id == selected?.id).firstOrNull;
-      final previous =
-          current == null ? <BookFolder>[] : trail.skip(1).toList();
-      _select(current ?? next.firstOrNull);
-      for (final folder in previous) {
-        final child = trail.last.child(folder.name);
-        if (child == null) break;
-        trail.add(child);
-      }
+      final id = selected?.id ?? history.lastLibrary;
+      final current = next.where((l) => l.id == id).firstOrNull;
+      _select(current ?? next.firstOrNull,
+          restore: id == null || current != null);
       await _loadAudio();
     } catch (failure) {
       if (!token.isCancelled) error = ApiError.messageFor(failure);
@@ -111,10 +116,19 @@ class FoldersState extends ChangeNotifier {
     }
   }
 
-  void _select(Library? library) {
+  void _select(Library? library, {bool restore = true}) {
     selected = library;
     trail.clear();
-    if (library != null) trail.add(BookFolder.build(library, _books));
+    if (library == null) return;
+    trail.add(BookFolder.build(library, _books));
+    if (restore) {
+      for (final name in history.path(library.id)) {
+        final child = trail.last.child(name);
+        if (child == null) break;
+        trail.add(child);
+      }
+    }
+    _remember();
   }
 
   void select(String? id) {
@@ -126,12 +140,14 @@ class FoldersState extends ChangeNotifier {
 
   void enter(BookFolder child) {
     trail.add(child);
+    _remember();
     _loadAudio();
   }
 
   void backTo(int index) {
     if (index == trail.length - 1) return;
     trail.removeRange(index + 1, trail.length);
+    _remember();
     _loadAudio();
   }
 

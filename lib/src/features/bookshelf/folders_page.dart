@@ -1,9 +1,12 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 
 import '../../core/models/book_folder.dart';
 import '../../core/models/book.dart';
 import '../../core/models/folder_audio.dart';
 import '../../core/utils/formatters.dart';
+import '../../core/state/app_state.dart';
 import '../../core/state/folders_state.dart';
 import '../../core/utils/locale.dart';
 import '../../shared/app_scope.dart';
@@ -26,7 +29,15 @@ class FoldersPageState extends State<FoldersPage> {
     super.didChangeDependencies();
     final app = AppScope.appOf(context);
     if (_revision != null) return;
-    _folders = FoldersState(app.api)..refresh();
+    _folders = FoldersState(app.api,
+        identity: jsonEncode([
+          app.serverMode.name,
+          app.serverMode == ServerProfileMode.fnosGateway
+              ? app.fnId
+              : app.serverUrl,
+          app.user?.id ?? app.user?.username,
+        ]))
+      ..refresh();
     _revision = app.libraryRevision..addListener(_folders.refresh);
   }
 
@@ -153,51 +164,99 @@ class FoldersPageState extends State<FoldersPage> {
     final books =
         _folders.fileMode ? const <Book>[] : folder?.books ?? const <Book>[];
     final audio = _folders.audio;
-    final path = _folders.trail.map((item) => item.name).join('/');
+    final id = _folders.selected?.id;
+    final path = _folders.path;
+    final ready = id != null &&
+        !_folders.loading &&
+        _folders.error == null &&
+        _folders.failures.isEmpty;
     final count = children.length + books.length + audio.length;
-    return ListView.builder(
-      key: ValueKey((_folders.selected?.id, path)),
-      physics: const AlwaysScrollableScrollPhysics(),
-      padding: EdgeInsets.fromLTRB(inset, 8, inset, 156),
-      itemCount: count == 0 ? 1 : count,
-      itemBuilder: (context, index) {
-        if (count == 0) {
-          if (_folders.loading ||
-              _folders.error != null ||
-              _folders.failures.isNotEmpty) {
-            return const SizedBox.shrink();
-          }
-          return Padding(
-            padding: const EdgeInsets.only(top: 48),
-            child: Center(
-                child: Text(folder == null
-                    ? strings.folderNoLibraries
-                    : strings.folderEmpty)),
-          );
-        }
-        if (index < children.length) {
-          final child = children[index];
-          return ListTile(
-            leading: Icon(Icons.folder_rounded,
-                color: Theme.of(context).colorScheme.primary),
-            title:
-                Text(child.name, maxLines: 1, overflow: TextOverflow.ellipsis),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => _folders.enter(child),
-          );
-        }
-        final offset = index - children.length;
-        if (offset < books.length) {
-          final book = books[offset];
-          return ListTile(
-            leading: const Icon(Icons.headphones_rounded),
-            title: Text(book.title),
-            onTap: () => widget.openBook(book.id),
-          );
-        }
-        return _AudioTile(
-            file: audio[offset - books.length], openBook: widget.openBook);
+    return _FolderScroll(
+        key: ValueKey((id, jsonEncode(path), ready)),
+        initialOffset: ready ? _folders.history.offset(id, path) : 0,
+        save: (pixels) {
+          if (ready) _folders.history.saveOffset(id, path, pixels);
+        },
+        builder: (controller) => ListView.builder(
+              controller: controller,
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: EdgeInsets.fromLTRB(inset, 8, inset, 156),
+              itemCount: count == 0 ? 1 : count,
+              itemBuilder: (context, index) {
+                if (count == 0) {
+                  if (_folders.loading ||
+                      _folders.error != null ||
+                      _folders.failures.isNotEmpty) {
+                    return const SizedBox.shrink();
+                  }
+                  return Padding(
+                    padding: const EdgeInsets.only(top: 48),
+                    child: Center(
+                        child: Text(folder == null
+                            ? strings.folderNoLibraries
+                            : strings.folderEmpty)),
+                  );
+                }
+                if (index < children.length) {
+                  final child = children[index];
+                  return ListTile(
+                    leading: Icon(Icons.folder_rounded,
+                        color: Theme.of(context).colorScheme.primary),
+                    title: Text(child.name,
+                        maxLines: 1, overflow: TextOverflow.ellipsis),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => _folders.enter(child),
+                  );
+                }
+                final offset = index - children.length;
+                if (offset < books.length) {
+                  final book = books[offset];
+                  return ListTile(
+                    leading: const Icon(Icons.headphones_rounded),
+                    title: Text(book.title),
+                    onTap: () => widget.openBook(book.id),
+                  );
+                }
+                return _AudioTile(
+                    file: audio[offset - books.length],
+                    openBook: widget.openBook);
+              },
+            ));
+  }
+}
+
+class _FolderScroll extends StatefulWidget {
+  const _FolderScroll(
+      {super.key,
+      required this.initialOffset,
+      required this.save,
+      required this.builder});
+  final double initialOffset;
+  final ValueChanged<double> save;
+  final Widget Function(ScrollController) builder;
+
+  @override
+  State<_FolderScroll> createState() => _FolderScrollState();
+}
+
+class _FolderScrollState extends State<_FolderScroll> {
+  late final _controller = ScrollController(
+      initialScrollOffset: widget.initialOffset, keepScrollOffset: false);
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return NotificationListener<ScrollEndNotification>(
+      onNotification: (event) {
+        if (event.depth == 0) widget.save(event.metrics.pixels);
+        return false;
       },
+      child: widget.builder(_controller),
     );
   }
 }

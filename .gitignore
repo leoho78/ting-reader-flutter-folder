@@ -60,6 +60,7 @@ test/*
 !test/api_error_test.dart
 !test/book_cover_upload_test.dart
 !test/book_folder_test.dart
+!test/folders_state_test.dart
 !test/webdav_metadata_config_test.dart
 !test/fn_connect_route_readiness_test.dart
 !test/fn_connect_switch_test.dart
