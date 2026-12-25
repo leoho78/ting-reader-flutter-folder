@@ -202,6 +202,25 @@ void main() {
     expect(window.closeBehavior, 'minimize');
   });
 
+  test('Windows defaults to tray and respects nested explicit preferences',
+      () async {
+    final app = AppState();
+    final window = DesktopWindow();
+    addTearDown(app.dispose);
+    addTearDown(window.dispose);
+    await window.initialize(app);
+    expect(calls.single.arguments, 'tray');
+    await window.minimize();
+    await window.close();
+    expect(
+        calls.map((c) => c.method), ['setCloseBehavior', 'minimize', 'close']);
+    app.settings = {
+      'settings_json': {'desktop_close_behavior': 'exit'}
+    };
+    app.notifyListeners();
+    expect(calls.last.arguments, 'exit');
+  });
+
   test('saved close preference reaches the native window', () async {
     final app = AppState()..settings = {'desktop_close_behavior': 'minimize'};
     final window = DesktopWindow();

@@ -139,11 +139,7 @@ bool FlutterWindow::OnCreate() {
           if (!value) { result->Error("arguments", "关闭行为无效"); return; }
           close_behavior_ = *value;
         } else if (method == "minimize") {
-          if (close_behavior_ == "tray") {
-            HideToTray();
-          } else {
-            ShowWindow(GetHandle(), SW_MINIMIZE);
-          }
+          ShowWindow(GetHandle(), SW_MINIMIZE);
         } else if (method == "close") {
           PostMessage(GetHandle(), WM_CLOSE, 0, 0);
         } else if (method == "startDragging") {
@@ -206,11 +202,6 @@ FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
                               WPARAM const wparam,
                               LPARAM const lparam) noexcept {
   if (tray_ && tray_->HandleMessage(message, lparam)) {
-    return 0;
-  }
-  if (message == WM_SYSCOMMAND && (wparam & 0xFFF0) == SC_MINIMIZE &&
-      close_behavior_ == "tray") {
-    HideToTray();
     return 0;
   }
   if (message == WM_SYSCOMMAND && (wparam & 0xFFF0) == SC_MAXIMIZE && mini_mode_) {
@@ -310,7 +301,10 @@ void FlutterWindow::SetMiniMode(bool enabled) {
 
 void FlutterWindow::HideToTray() {
   // 图标添加失败时不能隐藏窗口，否则用户再也找不回界面。
-  if (!tray_ || !tray_->Show()) return;
+  if (!tray_ || !tray_->Show()) {
+    ShowWindow(GetHandle(), SW_MINIMIZE);
+    return;
+  }
   ShowWindow(GetHandle(), SW_HIDE);
 }
 

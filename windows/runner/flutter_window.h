@@ -32,7 +32,7 @@ class FlutterWindow : public Win32Window {
   void HideToTray();
   void RestoreFromTray();
   bool mini_mode_ = false;
-  std::string close_behavior_ = "exit";
+  std::string close_behavior_ = "tray";
   WINDOWPLACEMENT normal_placement_{sizeof(WINDOWPLACEMENT)};
   std::unique_ptr<flutter::MethodChannel<flutter::EncodableValue>> window_channel_;
   std::unique_ptr<TrayIcon> tray_;

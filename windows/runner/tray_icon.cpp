@@ -53,7 +53,7 @@ bool TrayIcon::HandleMessage(UINT message, LPARAM lparam) {
   if (taskbar_created_ != 0 && message == taskbar_created_) {
     if (visible_) {
       visible_ = false;
-      Show();
+      if (!Show() && on_show_) on_show_();
     }
     return true;
   }

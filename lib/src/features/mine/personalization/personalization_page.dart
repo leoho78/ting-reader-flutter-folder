@@ -48,7 +48,7 @@ class _PersonalizationPageState extends State<PersonalizationPage> {
   bool _pluginToolMenuEnabled = true;
   bool _bookshelfProgressEnabled = true;
   String _widgetEmbedType = 'private';
-  String _desktopCloseBehavior = 'exit';
+  String _desktopCloseBehavior = 'tray';
   String _applicationTimeZone = defaultApplicationTimeZone;
   bool _timeZoneSaving = false;
 
@@ -124,7 +124,7 @@ class _PersonalizationPageState extends State<PersonalizationPage> {
       data,
       'desktop_close_behavior',
       nested: nested,
-      fallback: 'exit',
+      fallback: 'tray',
     );
     final widgetCss = _stringValue(
       data,

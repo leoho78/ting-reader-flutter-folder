@@ -17,7 +17,11 @@ class DesktopWindow extends ChangeNotifier {
       !kIsWeb && defaultTargetPlatform == TargetPlatform.windows;
   bool isMini = false;
   Size normalSize = const Size(1280, 720);
-  String closeBehavior = 'exit';
+  static String get defaultCloseBehavior =>
+      !kIsWeb && defaultTargetPlatform == TargetPlatform.windows
+          ? 'tray'
+          : 'exit';
+  String closeBehavior = defaultCloseBehavior;
   bool isMaximized = false;
   Future<void> Function()? onCloseRequested;
   Future<void> Function()? onExitRequested;
@@ -61,7 +65,7 @@ class DesktopWindow extends ChangeNotifier {
               value == 'exit' ||
               value == 'minimize'
           ? value!
-          : 'exit';
+          : defaultCloseBehavior;
       if (_initialized && next == closeBehavior) return;
       _initialized = true;
       closeBehavior = next;

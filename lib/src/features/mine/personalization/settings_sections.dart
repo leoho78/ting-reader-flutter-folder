@@ -289,7 +289,7 @@ class _DesktopSection extends StatelessWidget {
   Widget build(BuildContext context) {
     final selected = ['exit', 'minimize', 'tray'].contains(closeBehavior)
         ? closeBehavior
-        : 'exit';
+        : 'tray';
     final dropdown = DropdownButtonFormField<String>(
       initialValue: selected,
       isExpanded: true,
@@ -338,8 +338,8 @@ class _DesktopSection extends StatelessWidget {
         iconColor: Colors.blueGrey,
         title: context.localeText('关闭主窗口时', 'When closing the main window'),
         description: context.localeText(
-          '选择托盘后，关闭或最小化会隐藏到通知区域，播放和系统媒体控制继续可用；双击托盘图标或右键菜单可还原。',
-          'With tray, closing or minimizing hides the window to the notification area while playback and system media controls keep working. Double-click the tray icon or use its menu to restore.',
+          '选择托盘后，关闭窗口会隐藏到通知区域并继续播放。双击托盘图标可还原。最小化按钮仍收至任务栏。',
+          'Closing to the tray keeps playback running. Double-click the tray icon to restore. Minimize still sends the window to the taskbar.',
         ),
         dropdown: dropdown,
       ),
