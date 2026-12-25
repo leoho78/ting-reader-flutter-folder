@@ -230,12 +230,25 @@ FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
     window_channel_->InvokeMethod("maximizedChanged",
         std::make_unique<flutter::EncodableValue>(wparam == SIZE_MAXIMIZED));
   }
-  if (message == WM_GETMINMAXINFO && mini_mode_) {
+  if (message == WM_GETMINMAXINFO) {
     auto limits = reinterpret_cast<MINMAXINFO*>(lparam);
-    const auto dpi = GetDpiForWindow(hwnd);
-    limits->ptMinTrackSize.x = MulDiv(420, dpi, 96);
-    limits->ptMinTrackSize.y = MulDiv(140, dpi, 96);
-    return 0;
+    if (mini_mode_) {
+      const auto dpi = GetDpiForWindow(hwnd);
+      limits->ptMinTrackSize.x = MulDiv(420, dpi, 96);
+      limits->ptMinTrackSize.y = MulDiv(140, dpi, 96);
+      return 0;
+    }
+    // The custom caption must respect the taskbar on the current display.
+    MONITORINFO monitor = {};
+    monitor.cbSize = sizeof(monitor);
+    if (GetMonitorInfo(MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST),
+                       &monitor)) {
+      const RECT& work = monitor.rcWork;
+      limits->ptMaxPosition = {work.left - monitor.rcMonitor.left,
+                               work.top - monitor.rcMonitor.top};
+      limits->ptMaxSize = {work.right - work.left, work.bottom - work.top};
+      return 0;
+    }
   }
   if (message == WM_CLOSE) {
     if (close_behavior_ == "tray") {
