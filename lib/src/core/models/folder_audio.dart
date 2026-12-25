@@ -29,9 +29,32 @@ class FolderAudio {
     return byBook != 0 ? byBook : a.chapter.id.compareTo(b.chapter.id);
   }
 
-  static List<FolderAudio> fromChapters(Book book, List<Chapter> chapters) {
-    final queue =
-        chapters.where((c) => c.bookId == book.id && c.id.isNotEmpty).toList();
+  static final _sidecar = RegExp(r'\.(pdf|txt|png|jpe?g|webp|url|nfo|srt|lrc)$',
+      caseSensitive: false);
+
+  static String _filename(String path, bool webdav) {
+    if (webdav || path.contains('://')) {
+      try {
+        return Uri.parse(path).pathSegments.lastOrNull ?? '';
+      } on FormatException {
+        return '';
+      }
+    }
+    return path.replaceAll('\\', '/').split('/').last;
+  }
+
+  static List<FolderAudio> fromChapters(Book book, List<Chapter> chapters,
+      {bool webdav = false}) {
+    final names = <String, String>{};
+    final queue = <Chapter>[];
+    for (final chapter in chapters) {
+      if (chapter.bookId != book.id || chapter.id.isEmpty) continue;
+      final name =
+          _filename(chapter.path, webdav || book.libraryType == 'webdav');
+      if (_sidecar.hasMatch(name)) continue;
+      names[chapter.id] = name.isEmpty ? chapter.title : name;
+      queue.add(chapter);
+    }
     final groups = <(bool, String), List<Chapter>>{};
     for (final c in queue) {
       final segmented = c.isSegmented && c.path.isNotEmpty;
@@ -40,12 +63,12 @@ class FolderAudio {
     }
     return [
       for (final group in groups.values)
-        FolderAudio._fromGroup(book, queue, group),
+        FolderAudio._fromGroup(book, queue, group, names[group.first.id]!),
     ];
   }
 
   factory FolderAudio._fromGroup(
-      Book book, List<Chapter> queue, List<Chapter> group) {
+      Book book, List<Chapter> queue, List<Chapter> group, String name) {
     final selected = group.reduce((a, b) {
       final left = DateTime.tryParse(a.progressUpdatedAt ?? '');
       final right = DateTime.tryParse(b.progressUpdatedAt ?? '');
@@ -53,19 +76,7 @@ class FolderAudio {
       if (left == null && (b.progressPosition ?? 0) > 0) return b;
       return a;
     });
-    var name = selected.path.replaceAll('\\', '/').split('/').last;
-    if (book.libraryType == 'webdav' || selected.path.contains('://')) {
-      try {
-        name = Uri.parse(selected.path).pathSegments.lastOrNull ?? '';
-      } on FormatException {
-        name = '';
-      }
-    }
-    return FolderAudio._(
-        book,
-        queue,
-        selected,
-        name.isEmpty ? selected.title : name,
+    return FolderAudio._(book, queue, selected, name,
         group.fold<int>(0, (sum, c) => sum + c.duration));
   }
 }

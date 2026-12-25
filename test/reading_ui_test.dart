@@ -4,6 +4,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ting_reader_flutter/l10n/app_localizations.dart';
 import 'package:ting_reader_flutter/src/core/api/api_client.dart';
 import 'package:ting_reader_flutter/src/core/auth/fn_connect_client.dart';
@@ -218,6 +219,15 @@ class _ReadingApi extends ApiClient {
     if (path == '/api/books/book') {
       return _response(
           path, {'id': 'book', 'title': 'Book', 'library_id': 'lib'});
+    }
+    if (path == '/api/books/book-1/chapters') {
+      return _response(path, [
+        {
+          'id': 'lesson',
+          'book_id': 'book-1',
+          'path': '/Courses/Lesson 2/lesson.mp3'
+        },
+      ]);
     }
     if (path == '/api/books/book/chapters') {
       return _response(path, [
@@ -473,6 +483,7 @@ void main() {
   for (final width in [360.0, 1440.0]) {
     testWidgets('folder navigation and mixed audio at width $width',
         (tester) async {
+      SharedPreferences.setMockInitialValues({});
       tester.view.physicalSize = Size(width, 900);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.resetPhysicalSize);
@@ -487,27 +498,33 @@ void main() {
       await _pump(tester, app, player, const AppShell());
       await tester.tap(find.byKey(const ValueKey(AppDestination.folders)));
       await tester.pumpAndSettle();
-      expect(find.text('Books: 2'), findsOneWidget);
+      expect(find.text('Books: 2'), findsNothing);
       await tester.tap(find.text('Courses'));
       await tester.pumpAndSettle();
-      expect(find.text('Selected Book'), findsOneWidget);
-      expect(find.text('Audio in this folder'), findsOneWidget);
+      expect(find.text('Saved Chapter'), findsOneWidget);
+      expect(find.text('Audio in this folder'), findsNothing);
       await tester.tap(find.text('Lesson 2'));
       await tester.pumpAndSettle();
-      expect(find.text('Book 001'), findsOneWidget);
+      expect(find.text('lesson.mp3'), findsOneWidget);
       await tester.tap(find.text('Courses'));
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Refresh'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Selected Book'));
+      await tester.tap(find.text('Saved Chapter'));
+      await tester.pumpAndSettle();
+      expect(player.playCalls, 1);
+      expect(app.api.gets, isNot(contains('/api/books/book')));
+      await tester.tap(find.byType(PopupMenuButton<String>).last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Book details'));
       await tester.pumpAndSettle();
       expect(app.api.gets, contains('/api/books/book'));
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
-      expect(find.text('Selected Book'), findsOneWidget);
+      expect(find.text('Saved Chapter'), findsOneWidget);
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
-      expect(find.text('Books: 2'), findsOneWidget);
+      expect(find.text('Books: 2'), findsNothing);
     });
   }
 

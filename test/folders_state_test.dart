@@ -1,6 +1,14 @@
 import 'dart:async';
 
 import 'package:dio/dio.dart';
+import 'package:flutter/material.dart';
+import 'package:ting_reader_flutter/l10n/app_localizations.dart';
+import 'package:ting_reader_flutter/src/core/models/models.dart';
+import 'package:ting_reader_flutter/src/core/state/app_state.dart';
+import 'package:ting_reader_flutter/src/core/state/download_state.dart';
+import 'package:ting_reader_flutter/src/core/state/player_state.dart';
+import 'package:ting_reader_flutter/src/features/bookshelf/folders_page.dart';
+import 'package:ting_reader_flutter/src/shared/app_scope.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ting_reader_flutter/src/core/api/api_client.dart';
@@ -43,6 +51,41 @@ class FolderApi extends ApiClient {
     }
     return Response(requestOptions: RequestOptions(path: path), data: data);
   }
+}
+
+class _App extends AppState {
+  final _api = FolderApi();
+  @override
+  ApiClient get api => _api;
+}
+
+class _Player extends ChangeNotifier implements PlayerState {
+  @override
+  Chapter? currentChapter;
+  @override
+  bool isPlaying = false;
+  @override
+  double currentTime = 0;
+  int count = 0;
+  @override
+  Future<void> playChapter(
+      Book book, List<Chapter> chapterList, Chapter chapter,
+      {double? startAt}) async {
+    expect(book.id, chapter.bookId);
+    count = chapterList.length;
+    currentChapter = chapter;
+    isPlaying = true;
+    notifyListeners();
+  }
+
+  @override
+  Future<void> togglePlay() async {
+    isPlaying = !isPlaying;
+    notifyListeners();
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
 void main() {
@@ -113,5 +156,57 @@ void main() {
     await state.refresh();
     expect(api.calls, 3);
     expect(state.audio, hasLength(240));
+  });
+
+  testWidgets(
+      'open files, start a full queue, pause and restore scroll on remount',
+      (tester) async {
+    final app = _App();
+    final player = _Player();
+    final downloads = DownloadState(app);
+    addTearDown(app.dispose);
+    addTearDown(player.dispose);
+    addTearDown(downloads.dispose);
+    Widget page() => AppScope(
+        appState: app,
+        downloadState: downloads,
+        playerState: player,
+        child: MaterialApp(
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            locale: const Locale('zh'),
+            home: Scaffold(
+                body:
+                    FoldersPage(openBook: (_) => fail('unexpected details')))));
+    await tester.pumpWidget(page());
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(DropdownButton<String>));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Knowledge').last);
+    await tester.pumpAndSettle();
+    expect(find.text('1 本书'), findsNothing);
+    for (final name in ['English', 'VOA']) {
+      await tester.tap(find.text(name).last);
+      await tester.pumpAndSettle();
+    }
+    expect(find.text('本目录音频'), findsNothing);
+    final audio = find.text('episode-2.mp3');
+    await tester.tap(audio);
+    await tester.pumpAndSettle();
+    expect(player.currentChapter?.id, '2');
+    expect(player.count, 240);
+    await tester.tap(audio);
+    await tester.pumpAndSettle();
+    expect(player.isPlaying, isFalse);
+    await tester.drag(find.byType(ListView), const Offset(0, -750));
+    await tester.pumpAndSettle();
+    double offset() =>
+        tester.widget<ListView>(find.byType(ListView)).controller!.offset;
+    final before = offset();
+    expect(before, greaterThan(500));
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpWidget(page());
+    await tester.pumpAndSettle();
+    expect(offset(), closeTo(before, 1));
   });
 }

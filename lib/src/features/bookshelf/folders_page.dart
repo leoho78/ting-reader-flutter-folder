@@ -271,8 +271,11 @@ class _AudioTile extends StatelessWidget {
     final player = AppScope.playerOf(context);
     final active = file.contains(player.currentChapter);
     final chapter = active ? player.currentChapter! : file.chapter;
-    final position =
-        active ? player.currentTime : chapter.progressPosition ?? 0;
+    final position = chapter.startSeconds +
+        (active ? player.currentTime : chapter.progressPosition ?? 0);
+    final percent = file.duration > 0 && position.isFinite
+        ? (100 * position / file.duration).clamp(0, 100).round()
+        : 0;
     final detail = context.localeText('书籍详情', 'Book details');
     return ListTile(
       selected: active,
@@ -282,10 +285,7 @@ class _AudioTile extends StatelessWidget {
       title: Text(file.name, maxLines: 1, overflow: TextOverflow.ellipsis),
       subtitle: Text([
         if (file.duration > 0) formatDurationShort(file.duration),
-        if (position > 0 && chapter.duration > 0)
-          context.localeText(
-              '已播 ${(100 * position / chapter.duration).clamp(0, 100).round()}%',
-              '${(100 * position / chapter.duration).clamp(0, 100).round()}% played'),
+        if (percent > 0) context.localeText('已播 $percent%', '$percent% played'),
       ].join('  ·  ')),
       trailing: PopupMenuButton<String>(
         onSelected: openBook,

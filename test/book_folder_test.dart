@@ -16,6 +16,13 @@ void main() {
   test('240 audio files sort naturally and share the complete playback queue',
       () {
     final files = FolderAudio.fromChapters(book('voa', '/voa'), [
+      for (var n = 1; n <= 240; n++)
+        Chapter(
+            id: 'pdf$n',
+            bookId: 'voa',
+            title: 'transcript',
+            chapterIndex: n,
+            path: 'the-making-of-a-nation-$n.pdf'),
       for (var n = 240; n > 0; n--)
         Chapter(
             id: '$n',
@@ -29,6 +36,7 @@ void main() {
     expect(files[9].name, 'the-making-of-a-nation-10.mp3');
     expect(files.last.chapter.id, '240');
     expect(files.first.queue, same(files.last.queue));
+    expect(files.first.queue, hasLength(240));
   });
 
   test('M4B segments share one file and resume latest segment', () {

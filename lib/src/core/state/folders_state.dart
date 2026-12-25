@@ -65,7 +65,8 @@ class FoldersState extends ChangeNotifier {
         try {
           final chapters = await catalogue.all();
           if (generation != _generation || chapters == null) return;
-          loaded.addAll(FolderAudio.fromChapters(book, chapters));
+          loaded.addAll(FolderAudio.fromChapters(book, chapters,
+              webdav: selected?.libraryType == 'webdav'));
         } catch (failure) {
           if (generation != _generation) return;
           failures[book] = ApiError.messageFor(failure);
